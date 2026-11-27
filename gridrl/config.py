@@ -53,4 +53,4 @@ VALUE_ITERATION = {"theta": 1e-8, "max_sweeps": 10_000}
 
 QLEARNING = {"alpha": 0.2, "eps_start": 1.0, "eps_end": 0.05, "eps_decay_frac": 0.6}
 SARSA = {"alpha": 0.2, "eps_start": 1.0, "eps_end": 0.05, "eps_decay_frac": 0.6}
-REINFORCE = {"alpha_theta": 0.2, "alpha_w": 0.1}
+REINFORCE = {"alpha_theta": 0.05, "alpha_w": 0.2, "entropy_beta": 0.1}
