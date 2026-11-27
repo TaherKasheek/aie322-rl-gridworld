@@ -2,7 +2,7 @@
 
 **Project:** Coin-Collector Gridworld (AIE322 Advanced Machine Learning, Fall 2026)
 **Team:** individual project. All tasks below were done by the single team member.
-**Member:** [Full name], [Student ID]
+**Member:** [Taher Awad], [21100797]
 
 Each task lists its evidence: the files it produced and the git commit that added them. Run `git show <commit>` to see the exact changes.
 
