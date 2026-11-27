@@ -26,7 +26,7 @@ from gridrl import config as C  # noqa: E402
 FIG = os.path.join(ROOT, "figures")
 RES = os.path.join(ROOT, "results")
 OUT = os.path.join(ROOT, "report", "AIE322_RL_Gridworld_Report.docx")
-REPO_URL = "https://github.com/Taher-awad/aie322-rl-gridworld"
+REPO_URL = "https://github.com/TaherKasheek/aie322-rl-gridworld"
 
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
 GREY = RGBColor(0x52, 0x51, 0x4E)
