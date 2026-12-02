@@ -23,10 +23,10 @@ Each task lists its evidence: the files it produced and the git commit that adde
 | 13 | Recorded training-progress and final-comparison videos (GIF + MP4). | 2.5 | `make_videos.py`, `gridrl/video.py`, `media/` | `ea24086` |
 | 14 | Wrote the report (all 7 required sections) and its build script. | 4 | `report/build_report.py`, `report/AIE322_RL_Gridworld_Report.docx`, `.pdf` | `03153c1` |
 | 15 | Wrote the README, run instructions and this contribution log. | 5.2, deliverables | `README.md`, `CONTRIBUTION_LOG.md` | `30bafec` |
-| 16 | Implemented a one-step Actor-Critic as a second Policy Gradient method. It fixes REINFORCE's trap local optimum by using the critic's TD error as the advantage. | 2.2c | `gridrl/agents/actor_critic.py` | `be0fad4` |
-| 17 | Raised the experiment to 20 runs per method. Added 95% confidence intervals and Welch's t-tests with Holm correction. Tuned the Actor-Critic on the tuning seeds. | 3.3–3.4 | `gridrl/stats.py`, `run_experiments.py`, `tune.py`, `results/significance.csv` | `40da86b` |
-| 18 | Updated figures and videos for five methods with confidence bands. Added a per-run comparison of REINFORCE and Actor-Critic. | 2.5, 3.4 | `make_figures.py`, `make_videos.py`, `figures/`, `media/` | `824204f` |
-| 19 | Re-ran the ablations with 20 runs and the Actor-Critic. Updated the report, README and this log. | 3.5, 4 | `ablations.py`, `results/ablations.csv`, `report/`, `README.md` | see `git log` |
+| 16 | Implemented a one-step Actor-Critic as a second Policy Gradient method. It fixes REINFORCE's trap local optimum by using the critic's TD error as the advantage. | 2.2c | `gridrl/agents/actor_critic.py` | `cc7d3c7` |
+| 17 | Raised the experiment to 20 runs per method. Added 95% confidence intervals and Welch's t-tests with Holm correction. Tuned the Actor-Critic on the tuning seeds. | 3.3–3.4 | `gridrl/stats.py`, `run_experiments.py`, `tune.py`, `results/significance.csv` | `619467e` |
+| 18 | Updated figures and videos for five methods with confidence bands. Added a per-run comparison of REINFORCE and Actor-Critic. | 2.5, 3.4 | `make_figures.py`, `make_videos.py`, `figures/`, `media/` | `8aa3d4a` |
+| 19 | Re-ran the ablations with 20 runs and the Actor-Critic. Updated the report, README and this log. | 3.5, 4 | `ablations.py`, `results/ablations.csv`, `report/`, `README.md` | `e15562e`, `4c1e5a2`, `441ea8f` |
 
 ## Timeline
 
