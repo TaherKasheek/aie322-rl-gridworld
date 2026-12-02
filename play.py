@@ -2,7 +2,7 @@
 Live Pygame demo.
 
 Watch a trained agent (needs results from run_experiments.py):
-    python play.py --method qlearning            # vi | qlearning | sarsa | reinforce
+    python play.py --method qlearning            # vi | qlearning | sarsa | reinforce | actor_critic
     python play.py --method reinforce --seed 2 --episodes 5 --fps 6
 
 Play the game yourself with the arrow keys:
@@ -23,7 +23,8 @@ from gridrl import config as C  # noqa: E402
 from gridrl.env import ACTION_NAMES, GridWorld  # noqa: E402
 from gridrl.render import Renderer  # noqa: E402
 
-NAMES = {"vi": "Value Iteration", "qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE"}
+NAMES = {"vi": "Value Iteration", "qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE",
+         "actor_critic": "Actor-Critic"}
 KEYS = {pygame.K_UP: 0, pygame.K_RIGHT: 1, pygame.K_DOWN: 2, pygame.K_LEFT: 3}
 
 
