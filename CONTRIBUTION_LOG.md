@@ -27,6 +27,7 @@ Each task lists its evidence: the files it produced and the git commit that adde
 | 17 | Raised the experiment to 20 runs per method. Added 95% confidence intervals and Welch's t-tests with Holm correction. Tuned the Actor-Critic on the tuning seeds. | 3.3–3.4 | `gridrl/stats.py`, `run_experiments.py`, `tune.py`, `results/significance.csv` | `619467e` |
 | 18 | Updated figures and videos for five methods with confidence bands. Added a per-run comparison of REINFORCE and Actor-Critic. | 2.5, 3.4 | `make_figures.py`, `make_videos.py`, `figures/`, `media/` | `8aa3d4a` |
 | 19 | Re-ran the ablations with 20 runs and the Actor-Critic. Updated the report, README and this log. | 3.5, 4 | `ablations.py`, `results/ablations.csv`, `report/`, `README.md` | `e15562e`, `4c1e5a2`, `441ea8f` |
+| 20 | Made the 21-slide presentation with speaker notes for the oral discussion. | 5.3, presentation | `presentation/AIE322_RL_Gridworld_Slides.pdf`, `presentation/SPEAKER_NOTES.md` | see `git log` |
 
 ## Timeline
 
@@ -38,3 +39,4 @@ Each task lists its evidence: the files it produced and the git commit that adde
 | 2026-11-27 | Figures, Pygame demo, training videos |
 | 2026-11-27 | Report, README, contribution log |
 | 2026-12-02 | Actor-Critic, 20-run experiments with significance tests, updated figures, videos, ablations and report |
+| 2026-12-02 | Presentation slides and speaker notes |

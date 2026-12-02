@@ -11,7 +11,7 @@ The project is a small, slippery 2D game. An agent must reach a goal, collect co
 | Policy Gradient | One-step Actor-Critic | [`gridrl/agents/actor_critic.py`](gridrl/agents/actor_critic.py) |
 | Policy Gradient | REINFORCE with baseline and entropy bonus | [`gridrl/agents/reinforce.py`](gridrl/agents/reinforce.py) |
 
-The full report is in [`report/AIE322_RL_Gridworld_Report.pdf`](report/AIE322_RL_Gridworld_Report.pdf) (Word version: [`.docx`](report/AIE322_RL_Gridworld_Report.docx)).
+The full report is in [`report/AIE322_RL_Gridworld_Report.pdf`](report/AIE322_RL_Gridworld_Report.pdf) (Word version: [`.docx`](report/AIE322_RL_Gridworld_Report.docx)). The presentation slides are in [`presentation/AIE322_RL_Gridworld_Slides.pdf`](presentation/AIE322_RL_Gridworld_Slides.pdf), with speaker notes in [`presentation/SPEAKER_NOTES.md`](presentation/SPEAKER_NOTES.md).
 
 ![Trained agents playing the same held-out episode](media/final_comparison.gif)
 
