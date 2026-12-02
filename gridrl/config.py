@@ -40,7 +40,7 @@ REWARDS = {
 # Experimental protocol
 # --------------------------------------------------------------------------
 TRAIN_EPISODES = 3000                 # same episode budget for every sample-based method
-TRAIN_SEEDS = [0, 1, 2, 3, 4]         # independent training runs reported in the results
+TRAIN_SEEDS = list(range(20))        # 20 independent training runs reported in the results
 TUNING_SEEDS = [100, 101, 102]        # used ONLY for hyper-parameter selection
 EVAL_EPISODES = 200                   # evaluation episodes per trained agent
 EVAL_SEED_OFFSET = 1_000_000          # eval episodes use seeds never seen in training/tuning
@@ -54,3 +54,4 @@ VALUE_ITERATION = {"theta": 1e-8, "max_sweeps": 10_000}
 QLEARNING = {"alpha": 0.2, "eps_start": 1.0, "eps_end": 0.05, "eps_decay_frac": 0.6}
 SARSA = {"alpha": 0.05, "eps_start": 1.0, "eps_end": 0.05, "eps_decay_frac": 0.6}
 REINFORCE = {"alpha_theta": 0.05, "alpha_w": 0.2, "entropy_beta": 0.02}
+ACTOR_CRITIC = {"alpha_theta": 0.3, "alpha_w": 0.03, "entropy_beta": 0.0}

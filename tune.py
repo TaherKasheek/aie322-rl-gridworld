@@ -19,6 +19,7 @@ import os
 import numpy as np
 
 from gridrl import config as C
+from gridrl.agents.actor_critic import train_actor_critic
 from gridrl.agents.reinforce import train_reinforce
 from gridrl.agents.td import train_td
 from gridrl.env import GridWorld
@@ -29,8 +30,10 @@ GRIDS = {
     "qlearning": {"alpha": [0.05, 0.1, 0.2, 0.5]},
     "sarsa": {"alpha": [0.05, 0.1, 0.2, 0.5]},
     "reinforce": {"alpha_theta": [0.01, 0.05, 0.1], "entropy_beta": [0.0, 0.02, 0.1, 0.3]},
+    "actor_critic": {"alpha_theta": [0.03, 0.1, 0.3], "alpha_w": [0.03, 0.1, 0.3]},
 }
-BASE = {"qlearning": C.QLEARNING, "sarsa": C.SARSA, "reinforce": C.REINFORCE}
+BASE = {"qlearning": C.QLEARNING, "sarsa": C.SARSA, "reinforce": C.REINFORCE,
+        "actor_critic": C.ACTOR_CRITIC}
 
 
 def main():
@@ -45,6 +48,8 @@ def main():
             for seed in C.TUNING_SEEDS:
                 if method == "reinforce":
                     out = train_reinforce(env, C.TRAIN_EPISODES, seed, curve_every=C.TRAIN_EPISODES, **hp)
+                elif method == "actor_critic":
+                    out = train_actor_critic(env, C.TRAIN_EPISODES, seed, curve_every=C.TRAIN_EPISODES, **hp)
                 else:
                     out = train_td(env, C.TRAIN_EPISODES, seed, method=method,
                                    curve_every=C.TRAIN_EPISODES, **hp)
@@ -54,7 +59,7 @@ def main():
             rows.append(row)
             print(row)
 
-    fields = ["method", "alpha", "alpha_theta", "entropy_beta", "mean_v0", "std_v0"]
+    fields = ["method", "alpha", "alpha_theta", "alpha_w", "entropy_beta", "mean_v0", "std_v0"]
     with open(OUT, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
