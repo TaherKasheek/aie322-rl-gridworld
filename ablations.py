@@ -1,7 +1,8 @@
 """
 Ablation study: how design choices affect performance.
 
-A. State representation  -- full state (position + coin mask) vs position only.
+A. State representation  -- full state (position + coin mask) vs position only
+                            (Q-learning, REINFORCE, Actor-Critic).
 B. Reward design         -- remove the step cost, remove the coin reward,
                             or make traps cheap. Policies are trained with the
                             modified reward but evaluated with the ORIGINAL
@@ -20,6 +21,7 @@ import os
 import numpy as np
 
 from gridrl import config as C
+from gridrl.agents.actor_critic import train_actor_critic
 from gridrl.agents.reinforce import train_reinforce
 from gridrl.agents.td import train_td
 from gridrl.agents.value_iteration import value_iteration
@@ -32,6 +34,8 @@ def train(method, env, seed, episodes=C.TRAIN_EPISODES):
         return value_iteration(env, C.GAMMA, track_policy_value=False, **C.VALUE_ITERATION)["policy"]
     if method == "reinforce":
         return train_reinforce(env, episodes, seed, curve_every=0, **C.REINFORCE)["policy"]
+    if method == "actor_critic":
+        return train_actor_critic(env, episodes, seed, curve_every=0, **C.ACTOR_CRITIC)["policy"]
     hp = C.QLEARNING if method == "qlearning" else C.SARSA
     return train_td(env, episodes, seed, method=method, curve_every=0, **hp)["policy"]
 
@@ -48,7 +52,8 @@ def run_setting(study, setting, method, train_env, eval_env, episodes=C.TRAIN_EP
     for k in ("mean_return", "mean_success", "mean_trap", "mean_truncated",
               "mean_coins", "mean_length", "v0_exact"):
         vals = np.array([r[k] for r in per_run])
-        row[k], row[k + "_sd"] = float(vals.mean()), float(vals.std())
+        row[k] = float(vals.mean())
+        row[k + "_sd"] = float(vals.std(ddof=1)) if len(vals) > 1 else 0.0
     print(f"{study:9s} {setting:22s} {method:10s} return {row['mean_return']:6.2f} "
           f"success {row['mean_success']:.2f} trap {row['mean_trap']:.2f} coins {row['mean_coins']:.2f}")
     return row
@@ -59,7 +64,7 @@ def main():
     base = GridWorld()
 
     # A. state representation
-    for method in ("qlearning", "reinforce"):
+    for method in ("qlearning", "reinforce", "actor_critic"):
         rows.append(run_setting("state", "full (pos + coins)", method, base, base))
         pos_env = GridWorld(obs_mode="position")
         rows.append(run_setting("state", "position only", method, pos_env, pos_env))
@@ -79,7 +84,7 @@ def main():
     # C. slip probability
     for p in (0.0, 0.1, 0.2, 0.3):
         env = GridWorld(slip_prob=p)
-        for method in ("vi", "qlearning", "sarsa"):
+        for method in ("vi", "qlearning", "sarsa", "actor_critic"):
             rows.append(run_setting("slip", f"slip = {p}", method, env, env))
 
     # D. training budget for REINFORCE
