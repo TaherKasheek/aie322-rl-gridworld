@@ -29,8 +29,10 @@ MEDIA = "media"
 FPS = 10
 EPISODE_SEED = C.EVAL_SEED_OFFSET + 3      # one fixed held-out episode used for every checkpoint
 MAX_SHOWN_STEPS = 40                       # long (bad) early episodes are cut in the video
-COLORS = {"vi": "#2a78d6", "qlearning": "#eb6834", "sarsa": "#1baf7a", "reinforce": "#eda100"}
-NAMES = {"vi": "Value Iteration", "qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE"}
+COLORS = {"vi": "#2a78d6", "qlearning": "#eb6834", "sarsa": "#1baf7a", "reinforce": "#eda100",
+          "actor_critic": "#e87ba4"}
+NAMES = {"vi": "Value Iteration", "qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE",
+         "actor_critic": "Actor-Critic"}
 
 
 def as_policy_fn(snapshot, rng):
@@ -116,9 +118,9 @@ def header_font(size=20):
 
 
 def final_comparison(reinforce_seed):
-    """Four trained agents play the same held-out episode side by side."""
+    """The five trained agents play the same held-out episode side by side (3 x 2 grid)."""
     policies = {"vi": np.load(os.path.join("results", "vi.npz"))["policy"].argmax(1)}
-    for m, seed in (("qlearning", 0), ("sarsa", 0), ("reinforce", reinforce_seed)):
+    for m, seed in (("qlearning", 0), ("sarsa", 0), ("actor_critic", 0), ("reinforce", reinforce_seed)):
         policies[m] = np.load(os.path.join("results", "runs", f"{m}_seed{seed}.npz"))["policy"].argmax(1)
     envs = {m: GridWorld() for m in policies}
     rends = {m: Renderer(envs[m], cell=46, panel=210) for m in policies}
@@ -145,11 +147,18 @@ def final_comparison(reinforce_seed):
                            f"Outcome: {st['outcome']}"], trail=st["trail"])
             tiles.append(rends[m].to_image())
         w, h = tiles[0].size
-        canvas = Image.new("RGB", (2 * w, 2 * h + 34), (252, 252, 251))
+        canvas = Image.new("RGB", (3 * w, 2 * h + 34), (252, 252, 251))
         ImageDraw.Draw(canvas).text((12, 6), "Trained agents playing the same held-out episode",
                                     fill=(11, 11, 11), font=header_font())
         for i, tile in enumerate(tiles):
-            canvas.paste(tile, ((i % 2) * w, 34 + (i // 2) * h))
+            canvas.paste(tile, ((i % 3) * w, 34 + (i // 3) * h))
+        note = ImageDraw.Draw(canvas)
+        note.text((2 * w + 20, 34 + h + 30), "Same evaluation episode for every agent:",
+                  fill=(82, 81, 78), font=header_font(16))
+        note.text((2 * w + 20, 34 + h + 56), "the random slips are identical, so",
+                  fill=(82, 81, 78), font=header_font(16))
+        note.text((2 * w + 20, 34 + h + 82), "differences come from the policies.",
+                  fill=(82, 81, 78), font=header_font(16))
         frames.append(canvas)
         if all(s["done"] for s in state.values()):
             break
@@ -170,6 +179,7 @@ def main():
     training_video("sarsa", seed=0)
     training_video("reinforce", seed=best)
     training_video("reinforce", seed=worst, tag="reinforce_failed_run")
+    training_video("actor_critic", seed=0)
     final_comparison(best)
 
 

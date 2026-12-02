@@ -16,6 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from scipy import stats  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 
@@ -28,7 +29,8 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)  # nan-padding of mov
 FIG = "figures"
 RES = "results"
 SMOOTH = 100
-METHODS = {"qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE"}
+METHODS = {"qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE",
+           "actor_critic": "Actor-Critic"}
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -222,101 +224,116 @@ def fig_vi_convergence(vi):
     save(fig, "fig04_vi_convergence.png")
 
 
+def ci_band(Y):
+    """Mean and 95% t-confidence half-width over runs (axis 0), ignoring NaN padding."""
+    n = Y.shape[0]
+    m = np.nanmean(Y, 0)
+    half = stats.t.ppf(0.975, n - 1) * np.nanstd(Y, 0, ddof=1) / np.sqrt(n)
+    return m, half
+
+
 def fig_learning_curves(runs, v_star):
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    n = len(runs["qlearning"])
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9))
     ax = axes[0]
     for key, label in METHODS.items():
         R = np.array([moving_average(r["returns"], SMOOTH) for r in runs[key]])
         x = np.arange(1, R.shape[1] + 1)
-        m, s = np.nanmean(R, 0), np.nanstd(R, 0)
+        m, h = ci_band(R)
         ax.plot(x, m, color=METHOD_COLORS[label], label=label)
-        ax.fill_between(x, m - s, m + s, color=METHOD_COLORS[label], alpha=0.15, lw=0)
+        ax.fill_between(x, m - h, m + h, color=METHOD_COLORS[label], alpha=0.18, lw=0)
     ax.set_xlabel("Training episode")
     ax.set_ylabel(f"Training return ({SMOOTH}-episode moving avg.)")
     ax.set_title("(a) Return during training (with exploration)")
-    ax.legend(loc="lower right")
+    ax.legend(loc="lower right", fontsize=8)
 
     ax = axes[1]
     for key, label in METHODS.items():
         Y = np.array([r["curve"] for r in runs[key]])
         x = runs[key][0]["curve_x"]
-        m, s = Y.mean(0), Y.std(0)
+        m, h = ci_band(Y)
         ax.plot(x, m, color=METHOD_COLORS[label], label=label)
-        ax.fill_between(x, m - s, m + s, color=METHOD_COLORS[label], alpha=0.15, lw=0)
-        offset = {"Q-learning": 2.2, "SARSA": -2.2, "REINFORCE": 0.0}[label]
-        ax.text(x[-1] + 40, m[-1] + offset, label, color=INK, fontsize=8, va="center")
-    ax.axhline(v_star, color=METHOD_COLORS["Value Iteration"], lw=1.2, ls="--")
-    ax.text(60, v_star + 1.2, f"Value Iteration optimum V*(s0) = {v_star:.2f}", fontsize=8, color=INK)
-    ax.set_xlim(0, C.TRAIN_EPISODES * 1.17)
+        ax.fill_between(x, m - h, m + h, color=METHOD_COLORS[label], alpha=0.18, lw=0)
+    ax.axhline(v_star, color=METHOD_COLORS["Value Iteration"], lw=1.2, ls="--", label="Value Iteration optimum")
     ax.set_ylim(-60, 16)
     ax.set_xlabel("Training episode")
     ax.set_ylabel("Exact V of greedy policy at start")
-    ax.set_title("(b) Greedy-policy value (mean +- sd, 5 runs)")
+    ax.set_title(f"(b) Greedy-policy value (mean, 95% CI, {n} runs)")
+    ax.legend(loc="lower right", fontsize=8)
     save(fig, "fig05_learning_curves.png")
 
 
 def fig_success_curves(runs):
-    fig, ax = plt.subplots(figsize=(6, 3.4))
+    n = len(runs["qlearning"])
+    fig, ax = plt.subplots(figsize=(6.4, 3.4))
     for key, label in METHODS.items():
-        S = np.array([moving_average(r["successes"], SMOOTH) for r in runs[key]])
+        S = np.array([moving_average(r["successes"], SMOOTH) for r in runs[key]]) * 100
         x = np.arange(1, S.shape[1] + 1)
-        ax.plot(x, np.nanmean(S, 0) * 100, color=METHOD_COLORS[label], label=label)
+        m, h = ci_band(S)
+        ax.plot(x, m, color=METHOD_COLORS[label], label=label)
+        ax.fill_between(x, m - h, m + h, color=METHOD_COLORS[label], alpha=0.18, lw=0)
     ax.set_xlabel("Training episode")
     ax.set_ylabel("Goal reached (%)")
     ax.set_ylim(0, 100)
-    ax.set_title(f"Training success rate ({SMOOTH}-episode moving avg., mean of 5 runs)")
-    ax.legend(loc="lower right")
+    ax.set_title(f"Training success rate ({SMOOTH}-episode moving avg., mean and 95% CI of {n} runs)",
+                 fontsize=9)
+    ax.legend(loc="lower right", fontsize=8)
     save(fig, "fig06_success_curves.png")
 
 
-def fig_reinforce_seeds(runs):
-    fig, ax = plt.subplots(figsize=(6, 3.4))
-    for i, r in enumerate(runs["reinforce"]):
-        ok = r["curve"][-1] > 0
-        ax.plot(r["curve_x"], r["curve"], color=METHOD_COLORS["REINFORCE"] if ok else INK_2,
-                lw=1.6, ls="-" if ok else "--")
-        if not ok:
-            ax.text(r["curve_x"][-1] + 40, r["curve"][-1], f"seed {C.TRAIN_SEEDS[i]}", fontsize=7.5, va="center")
-    good = [str(C.TRAIN_SEEDS[i]) for i, r in enumerate(runs["reinforce"]) if r["curve"][-1] > 0]
-    ax.text(C.TRAIN_EPISODES + 40, 9, "seeds " + ", ".join(good), fontsize=7.5, va="center")
-    ax.set_xlim(0, C.TRAIN_EPISODES * 1.2)
-    ax.set_xlabel("Training episode")
-    ax.set_ylabel("Exact V of greedy policy at start")
-    ax.set_title("REINFORCE: individual runs (solid = reaches goal, dashed = trap optimum)")
-    save(fig, "fig07_reinforce_seeds.png")
+def fig_pg_runs(runs):
+    """Every individual run of both policy-gradient methods."""
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.6), sharey=True)
+    for ax, key, label, tag in [(axes[0], "reinforce", "REINFORCE", "a"), (axes[1], "actor_critic", "Actor-Critic", "b")]:
+        n_ok = 0
+        for r in runs[key]:
+            ok = r["curve"][-1] > 0
+            n_ok += ok
+            ax.plot(r["curve_x"], r["curve"], color=METHOD_COLORS[label] if ok else INK_2,
+                    lw=1.2, ls="-" if ok else "--", alpha=0.85)
+        ax.set_title(f"({tag}) {label}: {n_ok} of {len(runs[key])} runs reach the goal", fontsize=9.5)
+        ax.set_xlabel("Training episode")
+        ax.set_ylim(-60, 16)
+    axes[0].set_ylabel("Exact V of greedy policy at start")
+    handles = [Line2D([], [], color=INK, lw=1.4), Line2D([], [], color=INK_2, lw=1.4, ls="--")]
+    axes[1].legend(handles, ["run that reaches the goal", "run stuck at the trap optimum"],
+                   loc="lower right", fontsize=8)
+    save(fig, "fig07_pg_runs.png")
 
 
 # ---------------------------------------------------------------------------
 # 3. Evaluation comparison
 # ---------------------------------------------------------------------------
 def fig_eval_comparison(summary):
-    labels = ["Value Iteration", "Q-learning", "SARSA", "REINFORCE (greedy)"]
+    labels = ["Value Iteration", "Q-learning", "SARSA", "REINFORCE (greedy)", "Actor-Critic (greedy)"]
     rows = {r["method"]: r for r in summary}
+    n = int(float(rows["Q-learning"]["runs"]))
     colors = [METHOD_COLORS[l.split(" (")[0]] for l in labels]
-    short = ["Value\nIteration", "Q-learning", "SARSA", "REINFORCE"]
+    short = ["Value\nIter.", "Q-\nlearn.", "SARSA", "REIN-\nFORCE", "Actor-\nCritic"]
     panels = [("mean_return", "Avg. total reward / episode", 1, "{:.2f}"),
               ("mean_success", "Goal-reaching rate (%)", 100, "{:.1f}"),
               ("train_time_s", "Training time (s, log scale)", 1, "{:.3g}"),
-              ("env_steps", "Environment steps used", 1, "{:,.0f}")]
-    fig, axes = plt.subplots(1, 4, figsize=(12, 3.4))
+              ("env_steps", "Environment steps used", 1e-3, "{:.0f}k")]
+    fig, axes = plt.subplots(1, 4, figsize=(13, 3.5))
     for ax, (key, title, scale, fmt) in zip(axes, panels):
         vals = np.array([float(rows[l][key]) for l in labels]) * scale
-        sds = np.array([float(rows[l][key + "_sd"]) for l in labels]) * scale
+        cis = np.array([float(rows[l][key + "_ci"]) for l in labels]) * scale
         x = np.arange(len(labels))
-        ax.bar(x, vals, width=0.62, color=colors, edgecolor=SURFACE, lw=2)
-        ax.errorbar(x, vals, yerr=sds, fmt="none", ecolor=INK, elinewidth=1, capsize=3)
-        for xi, v in zip(x, vals):
-            ax.text(xi, v + (sds.max() * 0.1 if key != "train_time_s" else v * 0.15) + 0.01,
-                    fmt.format(v), ha="center", va="bottom", fontsize=7.5)
+        ax.bar(x, vals, width=0.66, color=colors, edgecolor=SURFACE, lw=2)
+        ax.errorbar(x, vals, yerr=cis, fmt="none", ecolor=INK, elinewidth=1, capsize=3)
+        for xi, v, c in zip(x, vals, cis):
+            y = v * 1.25 if key == "train_time_s" else max(v, 0) + c + (vals.max() * 0.02)
+            ax.text(xi, y, fmt.format(v) if v else "0", ha="center", va="bottom", fontsize=7)
         ax.set_xticks(x)
         ax.set_xticklabels(short, fontsize=7.5)
-        ax.set_title(title, fontsize=9, pad=14)
+        ax.set_title(title, fontsize=9, pad=12)
         ax.grid(axis="x", visible=False)
-        ax.margins(y=0.12)
+        ax.margins(y=0.14)
         if key == "train_time_s":
             ax.set_yscale("log")
             ax.set_ylim(1e-3, 20)
-    fig.suptitle("Evaluation on 200 held-out episodes (mean +- sd over 5 runs)", fontweight="bold", y=1.03)
+    fig.suptitle(f"Evaluation on {C.EVAL_EPISODES} held-out episodes (mean and 95% CI over {n} runs)",
+                 fontweight="bold", y=1.04)
     save(fig, "fig08_eval_comparison.png")
 
 
@@ -351,29 +368,53 @@ def fig_policies(env, vi, runs):
     panels = [("Value Iteration", vi["policy"].argmax(1), None),
               ("Q-learning (seed 0)", runs["qlearning"][0]["policy"].argmax(1), None),
               ("SARSA (seed 0)", runs["sarsa"][0]["policy"].argmax(1), None),
+              ("Actor-Critic (seed 0)", runs["actor_critic"][0]["policy"].argmax(1),
+               runs["actor_critic"][0]["policy_stochastic"]),
               (f"REINFORCE (seed {C.TRAIN_SEEDS[good]})", runs["reinforce"][good]["policy"].argmax(1),
                runs["reinforce"][good]["policy_stochastic"]),
               (f"REINFORCE (seed {C.TRAIN_SEEDS[bad]}, failed)", runs["reinforce"][bad]["policy"].argmax(1),
                runs["reinforce"][bad]["policy_stochastic"])]
-    fig, axes = plt.subplots(1, 5, figsize=(16, 3.7))
-    for ax, (title, pol, probs) in zip(axes, panels):
+    fig, axes = plt.subplots(2, 3, figsize=(11, 7.6))
+    for ax, (title, pol, probs) in zip(axes.flat, panels):
         ax.grid(False)
         draw_map(ax, env)
         draw_policy(ax, env, pol, mask=0, color=INK_2, probs=probs)
         path = deterministic_path(GridWorld, pol)
         color = METHOD_COLORS[title.split(" (")[0]]
         draw_path(ax, path, color=color)
-        ax.set_title(title, fontsize=9)
+        ax.set_title(title, fontsize=9.5)
     fig.suptitle("Greedy policy at coin mask 000 (arrows) and the path it produces without slipping (line)",
-                 fontweight="bold", y=1.02)
+                 fontweight="bold", y=0.96)
     save(fig, "fig10_policies.png")
 
 
 # ---------------------------------------------------------------------------
 # 5. Sensitivity and ablations
 # ---------------------------------------------------------------------------
+def _heatmap(ax, rs, row_key, col_key, title, xlabel, ylabel):
+    a_vals = sorted({float(r[row_key]) for r in rs})
+    b_vals = sorted({float(r[col_key]) for r in rs})
+    M = np.zeros((len(a_vals), len(b_vals)))
+    for r in rs:
+        M[a_vals.index(float(r[row_key])), b_vals.index(float(r[col_key]))] = float(r["mean_v0"])
+    im = ax.imshow(M, cmap="RdBu", vmin=-12, vmax=12, aspect="auto")
+    for i in range(len(a_vals)):
+        for j in range(len(b_vals)):
+            ax.text(j, i, f"{M[i, j]:.1f}", ha="center", va="center", fontsize=8.5,
+                    color="white" if abs(M[i, j]) > 8 else INK)
+    ax.set_xticks(range(len(b_vals)))
+    ax.set_xticklabels([f"{b:g}" for b in b_vals])
+    ax.set_yticks(range(len(a_vals)))
+    ax.set_yticklabels([f"{a:g}" for a in a_vals])
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.set_title(title, fontsize=9.5)
+    ax.grid(False)
+    return im
+
+
 def fig_tuning(tuning):
-    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.5), gridspec_kw={"width_ratios": [1, 1.1]})
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 3.8), gridspec_kw={"width_ratios": [1, 1.1, 0.95], "wspace": 0.42})
     ax = axes[0]
     for key, label in [("qlearning", "Q-learning"), ("sarsa", "SARSA")]:
         rs = [r for r in tuning if r["method"] == key]
@@ -386,65 +427,58 @@ def fig_tuning(tuning):
     ax.set_xticklabels(["0.05", "0.1", "0.2", "0.5"])
     ax.set_xlabel("Learning rate alpha")
     ax.set_ylabel("Exact V(s0) after training")
-    ax.set_title("(a) TD learning-rate sensitivity")
+    ax.set_title("(a) TD learning-rate sensitivity", fontsize=9.5)
     ax.legend(loc="lower left")
-
-    ax = axes[1]
-    ax.grid(False)
-    rs = [r for r in tuning if r["method"] == "reinforce"]
-    a_vals = sorted({float(r["alpha_theta"]) for r in rs})
-    b_vals = sorted({float(r["entropy_beta"]) for r in rs})
-    M = np.zeros((len(a_vals), len(b_vals)))
-    for r in rs:
-        M[a_vals.index(float(r["alpha_theta"])), b_vals.index(float(r["entropy_beta"]))] = float(r["mean_v0"])
-    im = ax.imshow(M, cmap="RdBu", vmin=-12, vmax=12, aspect="auto")
-    for i in range(len(a_vals)):
-        for j in range(len(b_vals)):
-            ax.text(j, i, f"{M[i, j]:.1f}", ha="center", va="center", fontsize=8.5,
-                    color="white" if abs(M[i, j]) > 8 else INK)
-    ax.set_xticks(range(len(b_vals)))
-    ax.set_xticklabels([str(b) for b in b_vals])
-    ax.set_yticks(range(len(a_vals)))
-    ax.set_yticklabels([str(a) for a in a_vals])
-    ax.set_xlabel("Entropy weight beta")
-    ax.set_ylabel("Policy step size alpha_theta")
-    ax.set_title("(b) REINFORCE: mean V(s0) over 3 tuning seeds")
-    fig.colorbar(im, ax=ax, label="V(s0)")
+    _heatmap(axes[1], [r for r in tuning if r["method"] == "reinforce"], "alpha_theta", "entropy_beta",
+             "(b) REINFORCE: mean V(s0)", "Entropy weight beta", "Policy step size alpha_theta")
+    im = _heatmap(axes[2], [r for r in tuning if r["method"] == "actor_critic"], "alpha_theta", "alpha_w",
+                  "(c) Actor-Critic: mean V(s0)", "Critic step size alpha_w",
+                  "Actor step size alpha_theta")
+    fig.colorbar(im, ax=axes[1:], label="V(s0)", shrink=0.9)
     save(fig, "fig11_tuning.png")
+
+
+NAME = {"vi": "Value Iteration", "qlearning": "Q-learning", "sarsa": "SARSA", "reinforce": "REINFORCE",
+        "actor_critic": "Actor-Critic"}
 
 
 def fig_ablations(abl):
     def get(study, method=None):
         return [r for r in abl if r["study"] == study and (method is None or r["method"] == method)]
 
-    fig, axes = plt.subplots(1, 3, figsize=(13, 3.7))
-    # (a) state representation
+    fig, axes = plt.subplots(1, 3, figsize=(14, 3.9), gridspec_kw={"width_ratios": [1.25, 1, 1]})
+    w = 0.38
+    # (a) state representation: grouped bars, one group per method
     ax = axes[0]
     rows = get("state")
-    labels = [f"{'Q-learning' if r['method'] == 'qlearning' else 'REINFORCE'}\n{r['setting']}" for r in rows]
-    vals = [float(r["mean_return"]) for r in rows]
-    sds = [float(r["mean_return_sd"]) for r in rows]
-    cols = [METHOD_COLORS["Q-learning" if r["method"] == "qlearning" else "REINFORCE"] for r in rows]
-    x = np.arange(len(rows))
-    ax.bar(x, vals, color=cols, width=0.62, edgecolor=SURFACE, lw=2)
-    ax.errorbar(x, vals, yerr=sds, fmt="none", ecolor=INK, elinewidth=1, capsize=3)
-    for xi, v in zip(x, vals):
-        ax.text(xi, max(v, 0) + 0.6, f"{v:.1f}", ha="center", fontsize=7.5)
+    methods = list(dict.fromkeys(r["method"] for r in rows))
+    for k, setting in enumerate(["full (pos + coins)", "position only"]):
+        rs = [next(r for r in rows if r["method"] == m and r["setting"] == setting) for m in methods]
+        vals = [float(r["mean_return"]) for r in rs]
+        sds = [float(r["mean_return_sd"]) for r in rs]
+        xs = np.arange(len(methods)) + (k - 0.5) * w
+        cols = [METHOD_COLORS[NAME[m]] for m in methods]
+        ax.bar(xs, vals, width=w, color=cols, edgecolor=SURFACE, lw=2,
+               hatch=None if k == 0 else "////", alpha=1.0 if k == 0 else 0.55)
+        ax.errorbar(xs, vals, yerr=sds, fmt="none", ecolor=INK, elinewidth=1, capsize=2)
+        for xi, v in zip(xs, vals):
+            ax.text(xi, max(v, 0) + 0.5, f"{v:.1f}", ha="center", fontsize=7)
     ax.axhline(0, color=INK_2, lw=0.8)
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=7)
+    ax.set_xticks(np.arange(len(methods)))
+    ax.set_xticklabels([NAME[m] for m in methods], fontsize=8)
+    handles = [Rectangle((0, 0), 1, 1, fc="#b9b8b3", ec=SURFACE),
+               Rectangle((0, 0), 1, 1, fc="#b9b8b3", ec=SURFACE, hatch="////", alpha=0.55)]
+    ax.legend(handles, ["full state (position + coin mask)", "position only"], fontsize=7.5, loc="lower left")
     ax.set_ylabel("Avg. evaluation return")
-    ax.set_title("(a) State representation")
+    ax.set_title("(a) State representation (mean, error bars: sd over runs)", fontsize=9.5)
     ax.grid(axis="x", visible=False)
 
     # (b) reward design
     ax = axes[1]
     rows = get("reward")
     settings = list(dict.fromkeys(r["setting"] for r in rows))
-    w = 0.38
     for k, (m, label) in enumerate([("vi", "Value Iteration"), ("qlearning", "Q-learning")]):
         coins = [float(next(r for r in rows if r["setting"] == s and r["method"] == m)["mean_coins"]) for s in settings]
-        trap = [100 * float(next(r for r in rows if r["setting"] == s and r["method"] == m)["mean_trap"]) for s in settings]
         xs = np.arange(len(settings)) + (k - 0.5) * w
         ax.bar(xs, coins, width=w, color=METHOD_COLORS[label], edgecolor=SURFACE, lw=2, label=label)
         for xi, cv in zip(xs, coins):
@@ -453,23 +487,27 @@ def fig_ablations(abl):
     ax.set_xticklabels([t.replace(" ", "\n", 1) for t in settings], fontsize=7.5)
     ax.set_ylabel("Coins collected per episode")
     ax.set_ylim(0, 2.9)
-    ax.set_title("(b) Reward design: coins collected")
+    ax.set_title("(b) Reward design: coins collected", fontsize=9.5)
     ax.legend(loc="upper right", fontsize=7.5)
     ax.grid(axis="x", visible=False)
 
     # (c) slip probability
     ax = axes[2]
     rows = get("slip")
-    for m, label in [("vi", "Value Iteration"), ("qlearning", "Q-learning"), ("sarsa", "SARSA")]:
+    jitter = {"vi": -0.006, "qlearning": -0.002, "sarsa": 0.002, "actor_critic": 0.006}
+    for m in ("vi", "qlearning", "sarsa", "actor_critic"):
         rs = [r for r in rows if r["method"] == m]
-        p = [float(r["setting"].split("=")[1]) for r in rs]
+        if not rs:
+            continue
+        p = np.array([float(r["setting"].split("=")[1]) for r in rs])
         y = [float(r["mean_return"]) for r in rs]
         sd = [float(r["mean_return_sd"]) for r in rs]
-        ax.errorbar(p, y, yerr=sd, color=METHOD_COLORS[label], marker="o", ms=6, capsize=3, label=label)
+        ax.errorbar(p + jitter[m], y, yerr=sd, color=METHOD_COLORS[NAME[m]], marker="o", ms=5, capsize=3,
+                    label=NAME[m])
     ax.set_xticks([0, 0.1, 0.2, 0.3])
     ax.set_xlabel("Slip probability")
     ax.set_ylabel("Avg. evaluation return")
-    ax.set_title("(c) Environment stochasticity")
+    ax.set_title("(c) Environment stochasticity", fontsize=9.5)
     ax.legend(loc="lower left", fontsize=7.5)
     save(fig, "fig12_ablations.png")
 
@@ -487,7 +525,7 @@ def main():
     fig_vi_convergence(vi)
     fig_learning_curves(runs, v_star)
     fig_success_curves(runs)
-    fig_reinforce_seeds(runs)
+    fig_pg_runs(runs)
     fig_eval_comparison(summary)
     fig_value_heatmap(env, vi)
     fig_policies(env, vi, runs)

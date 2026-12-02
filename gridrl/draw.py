@@ -23,6 +23,7 @@ METHOD_COLORS = {
     "Q-learning": "#eb6834",
     "SARSA": "#1baf7a",
     "REINFORCE": "#eda100",
+    "Actor-Critic": "#e87ba4",
 }
 
 ARROW = {0: (0, -0.32), 1: (0.32, 0), 2: (0, 0.32), 3: (-0.32, 0)}   # (dx, dy) in plot coords
