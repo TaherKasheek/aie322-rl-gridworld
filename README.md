@@ -1,6 +1,6 @@
 # Coin-Collector Gridworld: RL from scratch
 
-Course project for **AIE322 Advanced Machine Learning** (Alamein International University, Fall 2026).
+Course project for **AIE322 Advanced Machine Learning** (Alamein International University, Fall 2026), by **Taher Awad** (21100797).
 
 The project is a small, slippery 2D game. An agent must reach a goal, collect coins on the way, and avoid walls and traps. Three families of reinforcement-learning methods are implemented **from scratch in NumPy** and compared under one shared protocol:
 

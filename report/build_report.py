@@ -287,8 +287,7 @@ p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.add_run().add_picture(os.path.join(FIG, "fig01_layout.png"), width=Cm(8.5))
 doc.add_paragraph()
-para("Student: [Full name]   ·   ID: [Student ID]", WD_ALIGN_PARAGRAPH.CENTER, size=12)
-para("Instructor: [Instructor name]", WD_ALIGN_PARAGRAPH.CENTER, size=12)
+para("Student: Taher Awad   ·   ID: 21100797", WD_ALIGN_PARAGRAPH.CENTER, size=12)
 para(f"Source code: {REPO_URL}", WD_ALIGN_PARAGRAPH.CENTER, size=10, color=GREY)
 doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
@@ -896,5 +895,7 @@ table(["File (media/)", "Content"],
        ["final_comparison.gif / .mp4", "The five trained agents on the same held-out episode"]],
       [6.2, 9.8], "Recorded videos (all checkpoints play the same held-out evaluation episode).", align_right_from=9)
 
+doc.core_properties.author = "Taher Awad"
+doc.core_properties.title = "Learning to Play a Coin-Collector Gridworld"
 doc.save(OUT)
 print("wrote", OUT)
